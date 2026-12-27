@@ -1,0 +1,16 @@
+{
+  "id": "/english-corpora/",
+  "name": "English Corpora",
+  "short_name": "Corpora",
+  "description": "5 Spoken & Academic English Corpora Flashcards (MICASE · ICSI · AMI · LANA-CASE · SBCorpus)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#18191A",
+  "theme_color": "#18191A",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
