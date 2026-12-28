@@ -304,19 +304,25 @@
       font-size: 16.5px; font-weight: 500; color: var(--text); user-select: text;
     }
     .bubble-ko-sub {
-      font-size: 12.5px; color: var(--text-muted); margin-top: 4px; display: none;
+      font-size: 12.5px; color: var(--teal-bright); margin-top: 5px; display: none;
     }
-    .chat-bubble.show-ko .bubble-ko-sub { display: block; }
+    body.light .bubble-ko-sub { color: #007988; }
+    .bubble-pat-sub {
+      font-size: 11.5px; color: var(--text-muted); margin-top: 4px; padding-top: 4px;
+      border-top: 1px dashed rgba(160,180,185,0.22); line-height: 1.42; display: none;
+    }
+    .chat-bubble.show-ko .bubble-ko-sub,
+    .chat-bubble.show-ko .bubble-pat-sub { display: block; }
 
     /* ACTIVE PROMPT AREA */
     .prompt-stage {
-      padding: 14px 20px 10px; text-align: center; flex-shrink: 0;
+      padding: 12px 18px 8px; text-align: center; flex-shrink: 0;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       min-height: 118px;
     }
     #screen-study.sentence-mode .dialogue-scroll { display: none; }
     #screen-study.sentence-mode .prompt-stage {
-      flex: 1; padding: 20px 22px;
+      flex: 1; padding: 20px 22px; overflow-y: auto;
     }
     .sent-prev-ctx {
       font-size: 13.5px; color: var(--text-muted); background: var(--bubble-other);
@@ -334,18 +340,43 @@
     }
     body.light .turn-role-tag.me { color: #0B5E69; }
     .cue-korean {
-      font-size: 22px; font-weight: 700; line-height: 1.46;
+      font-size: 21.5px; font-weight: 700; line-height: 1.45;
       color: var(--teal-bright); word-break: keep-all; max-width: 100%;
     }
     body.light .cue-korean { color: #007988; }
     .answer-reveal-box {
-      margin-top: 12px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      margin-top: 10px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;
     }
     .answer-en {
-      font-size: 20.5px; font-weight: 700; line-height: 1.44; color: var(--text); user-select: text;
+      font-size: 20px; font-weight: 700; line-height: 1.44; color: var(--text); user-select: text;
     }
+    .pattern-box {
+      width: 100%; text-align: left; background: rgba(41, 182, 198, 0.08);
+      border: 1px solid rgba(41, 182, 198, 0.26); border-radius: 12px;
+      padding: 9px 12px; font-size: 12.5px; line-height: 1.46; color: var(--text);
+    }
+    body.light .pattern-box {
+      background: rgba(0, 131, 145, 0.07); border-color: rgba(0, 131, 145, 0.25);
+    }
+    .pat-chunks {
+      font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 5px;
+      padding-bottom: 5px; border-bottom: 1px dashed rgba(41, 182, 198, 0.24);
+    }
+    .pat-tag {
+      display: inline-block; font-size: 10.5px; font-weight: 800; color: var(--teal-bright);
+      background: rgba(41, 182, 198, 0.14); border-radius: 5px; padding: 1px 6px; margin-right: 5px;
+      vertical-align: 1px;
+    }
+    body.light .pat-tag { color: #006978; background: rgba(0, 131, 145, 0.14); }
+    .pat-slash {
+      color: var(--teal-bright); font-weight: 800; margin: 0 4px;
+    }
+    .pat-item {
+      font-size: 12px; color: var(--text-muted); margin-top: 2px;
+    }
+    .pat-item strong { color: var(--text); font-weight: 700; }
     .answer-raw {
-      font-size: 12px; color: var(--text-muted); line-height: 1.38;
+      font-size: 11.5px; color: var(--text-muted); line-height: 1.38;
     }
 
     .study-controls {
@@ -446,8 +477,8 @@
           <div class="book-cover">
             <div class="book-badge" id="book-badge">DailyDialog</div>
             <div class="book-title" id="book-title">일상생활 회화</div>
-            <div class="book-desc" id="book-desc">13,118개 대화 · 전량 보존</div>
-            <div class="book-sub" id="book-sub">102,979문장</div>
+            <div class="book-desc" id="book-desc">정예 실전 대화 엄선</div>
+            <div class="book-sub" id="book-sub">2,181문장</div>
             <div class="book-prog" id="book-prog">암기 0</div>
           </div>
         </div>
@@ -458,7 +489,7 @@
 
     <div class="home-footer">
       <button class="home-link-btn" onclick="openSettings()">⚙ 세팅</button>
-      <div class="home-caption" id="home-caption">영어 학습 시스템 · 6종 코퍼스 100% 보존</div>
+      <div class="home-caption" id="home-caption">영어 학습 시스템 · 정예 대화 엄선 & 문형 분석</div>
     </div>
   </section>
 
@@ -506,13 +537,14 @@
     <!-- Preceding Dialogue Context Bubbles (Dialogue Mode) -->
     <div class="dialogue-scroll" id="dialogue-thread"></div>
 
-    <!-- Active Korean Prompt & Revealed English Answer -->
+    <!-- Active Korean Prompt & Revealed English Answer + Sentence Pattern Analysis -->
     <div class="prompt-stage">
       <div class="sent-prev-ctx" id="sent-prev-ctx" style="display:none;"></div>
       <div class="turn-role-tag" id="turn-role-tag" style="display:none;"></div>
       <div class="cue-korean" id="cue-korean"></div>
       <div class="answer-reveal-box" id="answer-box" style="display:none;">
         <div class="answer-en" id="answer-en"></div>
+        <div class="pattern-box" id="answer-pattern" style="display:none;"></div>
         <div class="answer-raw" id="answer-raw" style="display:none;"></div>
       </div>
     </div>
@@ -548,7 +580,7 @@
       <div class="setting-row">
         <span>기본 학습 모드</span>
         <select class="setting-select" id="set-studymode" onchange="updateSetting('studyMode', this.value)">
-          <option value="dialogue">💬 대화 학습 (맥락·티키타카)</option>
+          <option value="dialogue">💬 대화 학습 (순차 영작·말풍선)</option>
           <option value="sentence">🃏 문장 학습 (개별 셔플 암기)</option>
         </select>
       </div>
@@ -561,10 +593,17 @@
         </select>
       </div>
       <div class="setting-row">
-        <span>원문(교정 전 녹취) 병기</span>
+        <span>문형 분석 표시</span>
+        <select class="setting-select" id="set-showpat" onchange="updateSetting('showPat', this.value === 'on')">
+          <option value="on">정답 확인 시 어순 청크·핵심 문형 표시</option>
+          <option value="off">영어 정답만 심플하게 표시</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>원문(녹취 표기) 병기</span>
         <select class="setting-select" id="set-showraw" onchange="updateSetting('showRaw', this.value === 'on')">
-          <option value="on">교정문과 다를 때 원문 함께 표시</option>
           <option value="off">교정문만 깔끔하게 표시</option>
+          <option value="on">녹취 원문 함께 표시</option>
         </select>
       </div>
       <div class="setting-row">
@@ -605,6 +644,7 @@ const BOOK_TONES = ['tone-b1', 'tone-b2', 'tone-b3', 'tone-b4'];
 
 function createDefaultMeta() {
   return {
+    corpusVer: 'v5',
     cardStats: {},      // shared mastery across Dialogue & Sentence modes! key: "SC_ID:turnIdx" -> [streak, statusCode] (1=Learning, 2=Review, 3=Mastered)
     bookLearned: {},    // bookKey -> count of learned utterances
     rounds: {},         // chapterKey -> round number
@@ -613,8 +653,8 @@ function createDefaultMeta() {
     settings: {
       studyMode: 'dialogue',
       chapterMode: 'cumulative',
-      roleSwap: false,
-      showRaw: true,
+      showPat: true,
+      showRaw: false,
       autoSpeak: false,
       theme: 'dark',
     }
@@ -637,14 +677,14 @@ let state = {
     chapterKey: null,
     titleMain: '',
     round: 1,
-    roleSwap: false,
     allScenarios: [],
     // Dialogue mode queue:
     scQueue: [],        // array of scenario objects
     scRetry: [],        // scenarios where user hit '공부하겠음'
     scTotal: 0,
     scDone: 0,
-    turnIdx: 0,         // current active '나' turn index inside scQueue[0]
+    turnIdx: 0,         // current active turn index inside scQueue[0]
+    missedUids: {},
     scHadMiss: false,
     // Sentence mode queue:
     uttQueue: [],       // array of flat utterance objects
@@ -689,7 +729,7 @@ async function loadVolumeChapters(bookObj, volNum) {
   if (!vMeta) return [];
   const packFn = vMeta.p;
   if (!state.packCache[packFn]) {
-    state.packCache[packFn] = await fetchGzipJson('./shards/' + packFn);
+    state.packCache[packFn] = await fetchGzipJson('./shards/' + packFn + '?v=5');
   }
   const rawChs = state.packCache[packFn][String(volNum)] || [];
   return rawChs.map(ch => ({
@@ -714,6 +754,7 @@ async function loadVolumeChapters(bookObj, volNum) {
           en: u[1],
           raw: u[2] || '',
           ko: u[3] || state.koCache[uid] || '',
+          pat: u[4] || '',
           prevEn: idx > 0 ? rawUtts[idx - 1][1] : '',
           bookKey: bookObj.key,
         };
@@ -721,6 +762,43 @@ async function loadVolumeChapters(bookObj, volNum) {
       return { id: scId, corpus, origId, title, topic: ch.t, spks, activeSpkCount, utts };
     })
   }));
+}
+
+function formatPatternBoxHtml(patStr) {
+  if (!patStr) return '';
+  const sepIdx = patStr.indexOf(' || ');
+  let chunksRaw = '', pointsRaw = patStr;
+  if (sepIdx !== -1) {
+    chunksRaw = patStr.slice(0, sepIdx).trim();
+    pointsRaw = patStr.slice(sepIdx + 4).trim();
+  }
+  let html = '';
+  if (chunksRaw) {
+    const chunkSegs = chunksRaw.split(' / ').map(seg => escapeHtml(seg.trim())).filter(Boolean);
+    html += `<div class="pat-chunks"><span class="pat-tag">어순 청크</span>${chunkSegs.join('<span class="pat-slash">/</span>')}</div>`;
+  }
+  if (pointsRaw) {
+    const pts = pointsRaw.split(' · ').map(p => p.trim()).filter(Boolean);
+    html += pts.map((pt, i) =>
+      `<div class="pat-item">${i === 0 ? '<span class="pat-tag">문형 분석</span>' : '• '}${escapeHtml(pt)}</div>`
+    ).join('');
+  }
+  return html;
+}
+
+function formatPatternInlineHtml(patStr) {
+  if (!patStr) return '';
+  const sepIdx = patStr.indexOf(' || ');
+  const chunksRaw = sepIdx !== -1 ? patStr.slice(0, sepIdx).trim() : '';
+  const pointsRaw = sepIdx !== -1 ? patStr.slice(sepIdx + 4).trim() : patStr;
+  let out = '';
+  if (chunksRaw && chunksRaw.includes(' / ')) {
+    out += `<div>🧩 ${escapeHtml(chunksRaw)}</div>`;
+  }
+  if (pointsRaw) {
+    out += `<div>💡 ${escapeHtml(pointsRaw)}</div>`;
+  }
+  return out;
 }
 
 /* SPEAKER BUBBLE SIDE & LABEL (Stepping through EVERY utterance one by one 0 -> N-1):
@@ -820,10 +898,21 @@ async function init() {
   } catch (e) {}
   const idbMeta = await loadMetaIDB();
   state.meta = mergeMeta(localMeta, idbMeta);
+  if (state.meta.corpusVer !== 'v5') {
+    state.meta.corpusVer = 'v5';
+    state.meta.sessions = {};
+    state.meta.lastVol = {};
+    state.meta.bookLearned = {};
+    state.meta.rounds = {};
+    state.meta.cardStats = {};
+    state.meta.settings.showPat = true;
+    state.meta.settings.showRaw = false;
+    writeLocalImmediate();
+  }
   state.koCache = await loadAllKoCacheIDB();
 
   applyTheme();
-  state.catalog = await fetchGzipJson('./shards/catalog.json.gz');
+  state.catalog = await fetchGzipJson('./shards/catalog.json.gz?v=5');
 
   document.getElementById('loading-screen').style.display = 'none';
   renderHome();
@@ -874,7 +963,7 @@ function renderHome() {
   document.getElementById('book-badge').textContent = b.corpora;
   document.getElementById('book-title').textContent = b.title;
   document.getElementById('book-desc').textContent =
-    `전 ${b.totalVolumes.toLocaleString()}권 · 시나리오 ${b.totalScenarios.toLocaleString()}개`;
+    `전 ${b.totalVolumes.toLocaleString()}권 · 정예 대화 ${b.totalScenarios.toLocaleString()}개`;
   document.getElementById('book-sub').textContent = `${b.totalUtterances.toLocaleString()}문장`;
   document.getElementById('book-prog').textContent = `암기 ${learned.toLocaleString()} / ${b.totalUtterances.toLocaleString()}`;
 
@@ -883,7 +972,7 @@ function renderHome() {
   ).join('');
 
   document.getElementById('home-caption').textContent =
-    `전체 4종 교재 · ${state.catalog.totalScenarios.toLocaleString()}개 대화 · ${state.catalog.totalUtterances.toLocaleString()}문장 100% 보존`;
+    `전체 4종 교재 · 정예 ${state.catalog.totalScenarios.toLocaleString()}개 대화 · ${state.catalog.totalUtterances.toLocaleString()}문장 · 문형 분석 탑재`;
 }
 
 function moveBook(d) {
@@ -1274,11 +1363,13 @@ function renderStudyScreen() {
     for (let i = 0; i < st.turnIdx; i++) {
       const u = sc.utts[i];
       const bInfo = getTurnBubbleInfo(sc, i);
+      const inlinePat = u.pat ? formatPatternInlineHtml(u.pat) : '';
       bHtml += `
         <div class="chat-bubble ${bInfo.isMeStyle ? 'me' : 'other'}" onclick="onBubbleTap(this, ${i})">
           <div class="bubble-role">${escapeHtml(bInfo.label)}</div>
           <div class="bubble-en">${escapeHtml(u.en)}</div>
           ${u.ko ? `<div class="bubble-ko-sub">${escapeHtml(u.ko)}</div>` : ''}
+          ${inlinePat ? `<div class="bubble-pat-sub">${inlinePat}</div>` : ''}
         </div>`;
     }
     threadEl.innerHTML = bHtml;
@@ -1346,12 +1437,20 @@ function renderPromptAndControls(utt, showPrevCtx) {
 
   const ansBox = document.getElementById('answer-box');
   const ansEn = document.getElementById('answer-en');
+  const ansPat = document.getElementById('answer-pattern');
   const ansRaw = document.getElementById('answer-raw');
   const revealBtn = document.getElementById('btn-reveal');
   const actionRow = document.getElementById('action-row');
 
   ansEn.textContent = utt.en;
-  if (state.meta.settings.showRaw !== false && utt.raw && utt.raw !== utt.en) {
+  if (state.meta.settings.showPat !== false && utt.pat) {
+    ansPat.innerHTML = formatPatternBoxHtml(utt.pat);
+    ansPat.style.display = 'block';
+  } else {
+    ansPat.style.display = 'none';
+  }
+
+  if (state.meta.settings.showRaw === true && utt.raw && utt.raw !== utt.en) {
     ansRaw.textContent = `원문(${utt.corpus} ${utt.origId}): ${utt.raw}`;
     ansRaw.style.display = 'block';
   } else {
@@ -1571,14 +1670,16 @@ function renderScenarioTreeList() {
         ${sc.utts.map(u => {
           const st = state.meta.cardStats[u.uid];
           const badge = st ? (st[1] >= 3 ? '✓마스터' : (st[1] === 2 ? '✓암기' : '?학습중')) : '';
+          const inlinePat = u.pat ? formatPatternInlineHtml(u.pat) : '';
           return `
             <div class="utt-line">
               <div style="font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between;">
                 <span>화자 ${escapeHtml(u.spkName)}</span><span>${badge}</span>
               </div>
               <div style="font-weight:600;">${escapeHtml(u.en)}</div>
-              ${u.raw && u.raw !== u.en ? `<div style="font-size:11.5px; color:var(--text-muted);">원문: ${escapeHtml(u.raw)}</div>` : ''}
-              ${u.ko ? `<div style="font-size:12.5px; color:var(--teal-bright);">${escapeHtml(u.ko)}</div>` : ''}
+              ${u.ko ? `<div style="font-size:12.5px; color:var(--teal-bright); margin-top:2px;">${escapeHtml(u.ko)}</div>` : ''}
+              ${inlinePat ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${inlinePat}</div>` : ''}
+              ${state.meta.settings.showRaw === true && u.raw && u.raw !== u.en ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">원문: ${escapeHtml(u.raw)}</div>` : ''}
             </div>`;
         }).join('')}
       </div>
@@ -1622,7 +1723,8 @@ function closeScenarioTree() {
 function openSettings() {
   document.getElementById('set-studymode').value = state.meta.settings.studyMode || 'dialogue';
   document.getElementById('set-chapmode').value = state.meta.settings.chapterMode || 'cumulative';
-  document.getElementById('set-showraw').value = state.meta.settings.showRaw === false ? 'off' : 'on';
+  document.getElementById('set-showpat').value = state.meta.settings.showPat === false ? 'off' : 'on';
+  document.getElementById('set-showraw').value = state.meta.settings.showRaw === true ? 'on' : 'off';
   document.getElementById('set-autospeak').value = state.meta.settings.autoSpeak ? 'on' : 'off';
   document.getElementById('set-theme').value = state.meta.settings.theme || 'dark';
   document.getElementById('settings-modal').classList.add('open');
@@ -1755,7 +1857,7 @@ if ('serviceWorker' in navigator) {
     window.location.reload();
   });
   navigator.serviceWorker.addEventListener('message', ev => {
-    if (ev.data && ev.data.type === 'SW_ACTIVATED_EC_V4' && !swRefreshing) {
+    if (ev.data && ev.data.type === 'SW_ACTIVATED_EC_V5' && !swRefreshing) {
       swRefreshing = true;
       window.location.reload();
     }

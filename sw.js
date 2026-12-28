@@ -1,5 +1,5 @@
-const CACHE_NAME = 'english-corpora-pwa-v4';
-const CORE_ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './shards/catalog.json.gz'];
+const CACHE_NAME = 'english-corpora-pwa-v5';
+const CORE_ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './shards/catalog.json.gz?v=5'];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -19,7 +19,7 @@ self.addEventListener('activate', event => {
     if (hadOldCache) {
       const clients = await self.clients.matchAll({ type: 'window' });
       for (const client of clients) {
-        client.postMessage({ type: 'SW_ACTIVATED_EC_V4' });
+        client.postMessage({ type: 'SW_ACTIVATED_EC_V5' });
         if ('navigate' in client) {
           try { await client.navigate(client.url); } catch (e) {}
         }
