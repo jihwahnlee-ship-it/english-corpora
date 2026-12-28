@@ -729,7 +729,7 @@ async function loadVolumeChapters(bookObj, volNum) {
   if (!vMeta) return [];
   const packFn = vMeta.p;
   if (!state.packCache[packFn]) {
-    state.packCache[packFn] = await fetchGzipJson('./shards/' + packFn + '?v=5');
+    state.packCache[packFn] = await fetchGzipJson('./shards/' + packFn + '?v=6');
   }
   const rawChs = state.packCache[packFn][String(volNum)] || [];
   return rawChs.map(ch => ({
@@ -912,7 +912,7 @@ async function init() {
   state.koCache = await loadAllKoCacheIDB();
 
   applyTheme();
-  state.catalog = await fetchGzipJson('./shards/catalog.json.gz?v=5');
+  state.catalog = await fetchGzipJson('./shards/catalog.json.gz?v=6');
 
   document.getElementById('loading-screen').style.display = 'none';
   renderHome();
@@ -1857,7 +1857,7 @@ if ('serviceWorker' in navigator) {
     window.location.reload();
   });
   navigator.serviceWorker.addEventListener('message', ev => {
-    if (ev.data && ev.data.type === 'SW_ACTIVATED_EC_V5' && !swRefreshing) {
+    if (ev.data && ev.data.type === 'SW_ACTIVATED_EC_V6' && !swRefreshing) {
       swRefreshing = true;
       window.location.reload();
     }
