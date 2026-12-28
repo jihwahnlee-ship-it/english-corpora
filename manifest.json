@@ -1,8 +1,8 @@
 {
   "id": "/english-corpora/",
-  "name": "영어 학습 시스템 (대화·문장)",
-  "short_name": "영어교재",
-  "description": "6종 구어·학술·회의 코퍼스 100% 보존 — 4종 교재 · 대화 학습 & 문장 학습 통합 시스템",
+  "name": "English Corpora (빈출 핵심 & 일상·구어 대화)",
+  "short_name": "Corpora",
+  "description": "6대 코퍼스 빈출 TOP·학술·회의 핵심(v2) + 일상생활·실전구어 대화 학습 & 문형 분석 통합 앱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
