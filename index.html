@@ -324,6 +324,15 @@
       padding: 9px 13px; margin-bottom: 16px; max-width: 100%; text-align: left;
       line-height: 1.42;
     }
+    .turn-role-tag {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+      margin-bottom: 8px; background: var(--bubble-other); color: var(--text-muted);
+      border: 1px solid var(--bubble-other-border);
+    }
+    .turn-role-tag.me {
+      background: var(--bubble-me); color: #A8E4EB; border-color: var(--bubble-me-border);
+    }
+    body.light .turn-role-tag.me { color: #0B5E69; }
     .cue-korean {
       font-size: 22px; font-weight: 700; line-height: 1.46;
       color: var(--teal-bright); word-break: keep-all; max-width: 100%;
@@ -485,8 +494,7 @@
       </div>
       <div class="study-header-sub">
         <div style="display:flex; gap:6px; align-items:center;">
-          <button class="sub-pill-btn" id="btn-role-swap" onclick="toggleRoleSwap()" title="상대방 ↔ 나 역할 바꾸기">⇄ 역할 스왑</button>
-          <button class="sub-pill-btn" id="btn-switch-mode" onclick="switchModeInsideStudy()">🃏 문장모드</button>
+          <button class="sub-pill-btn" id="btn-switch-mode" onclick="switchModeInsideStudy()">🃏 문장 학습</button>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           <span id="study-requeue-lbl" style="font-size:11.5px; color:#A8DFDA; font-weight:700;"></span>
@@ -501,6 +509,7 @@
     <!-- Active Korean Prompt & Revealed English Answer -->
     <div class="prompt-stage">
       <div class="sent-prev-ctx" id="sent-prev-ctx" style="display:none;"></div>
+      <div class="turn-role-tag" id="turn-role-tag" style="display:none;"></div>
       <div class="cue-korean" id="cue-korean"></div>
       <div class="answer-reveal-box" id="answer-box" style="display:none;">
         <div class="answer-en" id="answer-en"></div>
@@ -714,31 +723,25 @@ async function loadVolumeChapters(bookObj, volNum) {
   }));
 }
 
-/* ROLE ASSIGNMENT IN DIALOGUE MODE:
-   - Default (roleSwap=false): '상대방' speaks Turn 0 first, '나' responds in 티키타카!
-   - Swapped (roleSwap=true): exact boolean complement (!base) so role swap covers 100% of every utterance! */
-function isMyTurnInScenario(sc, turnIdx, roleSwap) {
+/* SPEAKER BUBBLE SIDE & LABEL (Stepping through EVERY utterance one by one 0 -> N-1):
+   - Speaker A / first speaker: left dark bubble ('상대방')
+   - Speaker B / responder: right teal bubble ('나') */
+function getTurnBubbleInfo(sc, turnIdx) {
   const u = sc.utts[turnIdx];
-  if (!u) return false;
-  let baseIsMe;
-  if (sc.utts.length === 1) {
-    baseIsMe = true;
-  } else if (sc.activeSpkCount <= 1) {
-    baseIsMe = (turnIdx % 2 === 1);
-  } else if (sc.activeSpkCount === 2) {
-    const firstSpk = sc.utts[0].spkIdx;
-    baseIsMe = (u.spkIdx !== firstSpk);
-  } else {
-    baseIsMe = (turnIdx % 2 === 1);
+  if (!u) return { isMeStyle: false, label: '상대방' };
+  if (sc.activeSpkCount <= 1) {
+    return { isMeStyle: (turnIdx % 2 === 1), label: `발화 ${turnIdx + 1}` };
   }
-  if (sc.utts.length > 1) {
-    const anyMatch = sc.utts.some((_, idx) => {
-      const b = sc.activeSpkCount === 2 ? (sc.utts[idx].spkIdx !== sc.utts[0].spkIdx) : (idx % 2 === 1);
-      return roleSwap ? !b : b;
-    });
-    if (!anyMatch) return (turnIdx % 2 === (roleSwap ? 0 : 1));
+  const firstSpk = sc.utts[0].spkIdx;
+  if (sc.activeSpkCount === 2) {
+    const isSecond = (u.spkIdx !== firstSpk);
+    return { isMeStyle: isSecond, label: isSecond ? '나' : '상대방' };
   }
-  return (sc.utts.length === 1) ? true : (roleSwap ? !baseIsMe : baseIsMe);
+  const isMeSide = (u.spkIdx !== firstSpk) && (u.spkIdx % 2 === 1);
+  return {
+    isMeStyle: isMeSide,
+    label: isMeSide ? `나 (${u.spkName})` : `상대방 (${u.spkName})`
+  };
 }
 
 /* ON-DEMAND BATCH KOREAN TRANSLATION + PERMANENT INDEXEDDB CACHE */
@@ -1098,7 +1101,6 @@ async function startChapter(chNum, singleScenarioOpt) {
     const round = ck ? (state.meta.rounds[ck] || 1) : 1;
     const shortBook = b.title.split(' ')[0];
     const titleMain = `${shortBook} · ${targetCh.topic} 제${chNum}장`;
-    const roleSwap = !!state.meta.settings.roleSwap;
 
     const saved = ck ? state.meta.sessions[ck] : null;
 
@@ -1109,6 +1111,8 @@ async function startChapter(chNum, singleScenarioOpt) {
       let scTotal = scQueue.length;
       let turnIdx = 0;
       let cycleNum = 1;
+      let missedUids = {};
+      let scHadMiss = false;
 
       if (saved && saved.mode === 'dialogue' && Array.isArray(saved.scQueueIds) && saved.scQueueIds.length > 0) {
         const byScId = {};
@@ -1121,6 +1125,8 @@ async function startChapter(chNum, singleScenarioOpt) {
           scTotal = saved.scTotal || (scDone + scQueue.length);
           turnIdx = saved.turnIdx || 0;
           cycleNum = saved.cycleNum || 1;
+          missedUids = saved.missedUids || {};
+          scHadMiss = !!saved.scHadMiss;
         }
       }
 
@@ -1129,14 +1135,14 @@ async function startChapter(chNum, singleScenarioOpt) {
         chapterKey: ck,
         titleMain,
         round,
-        roleSwap,
         allScenarios: scenarios,
         scQueue,
         scRetry,
         scTotal,
         scDone,
         turnIdx,
-        scHadMiss: false,
+        missedUids,
+        scHadMiss,
         uttQueue: [],
         uttRetry: [],
         uttTotal: 0,
@@ -1144,7 +1150,7 @@ async function startChapter(chNum, singleScenarioOpt) {
         cycleNum,
         revealed: false,
       };
-      advanceToNextMyTurnIfNeeded();
+      advanceDialogueCursor();
     } else {
       // Sentence Mode (Anki individual shuffle + cumulative review)
       let flatUtts = allUtts.slice();
@@ -1176,13 +1182,13 @@ async function startChapter(chNum, singleScenarioOpt) {
         chapterKey: ck,
         titleMain,
         round,
-        roleSwap,
         allScenarios: scenarios,
         scQueue: [],
         scRetry: [],
         scTotal: 0,
         scDone: 0,
         turnIdx: 0,
+        missedUids: {},
         scHadMiss: false,
         uttQueue,
         uttRetry,
@@ -1203,18 +1209,20 @@ async function startChapter(chNum, singleScenarioOpt) {
   }
 }
 
-/* Advances turnIdx automatically across '상대방' turns so '상대방' bubbles stack above and pause on '나's turn! */
-function advanceToNextMyTurnIfNeeded() {
+/* Steps through EVERY utterance 0 -> 1 -> 2 -> ... -> N-1 one by one on Cycle 1.
+   On Retry Cycles (cycleNum >= 2), fast-forwards already-known turns into context bubbles and stops on missed turns! */
+function advanceDialogueCursor() {
   const st = state.study;
   while (st.scQueue.length > 0) {
     const sc = st.scQueue[0];
-    while (st.turnIdx < sc.utts.length && !isMyTurnInScenario(sc, st.turnIdx, st.roleSwap)) {
-      st.turnIdx += 1;
+    if (st.cycleNum > 1) {
+      while (st.turnIdx < sc.utts.length && !st.missedUids[sc.utts[st.turnIdx].uid]) {
+        st.turnIdx += 1;
+      }
     }
     if (st.turnIdx < sc.utts.length) {
-      return; // Paused on '나's next turn!
+      return;
     }
-    // Current scenario completed!
     if (st.scHadMiss) st.scRetry.push(sc);
     st.scQueue.shift();
     st.scDone += 1;
@@ -1228,12 +1236,10 @@ function renderStudyScreen() {
   const screenEl = document.getElementById('screen-study');
   screenEl.classList.toggle('sentence-mode', st.mode === 'sentence');
 
-  document.getElementById('btn-role-swap').style.display = st.mode === 'dialogue' ? 'inline-flex' : 'none';
-  document.getElementById('btn-role-swap').textContent = st.roleSwap ? '⇄ 역할: 선공(A)' : '⇄ 역할 스왑';
   document.getElementById('btn-switch-mode').textContent = st.mode === 'dialogue' ? '🃏 문장 학습' : '💬 대화 학습';
 
   if (st.mode === 'dialogue') {
-    advanceToNextMyTurnIfNeeded();
+    advanceDialogueCursor();
     if (!st.scQueue.length) {
       if (st.scRetry.length > 0) {
         st.scQueue = st.scRetry.slice();
@@ -1243,7 +1249,7 @@ function renderStudyScreen() {
         st.scDone = 0;
         st.turnIdx = 0;
         st.scHadMiss = false;
-        advanceToNextMyTurnIfNeeded();
+        advanceDialogueCursor();
         persistStudySession();
         writeLocalImmediate();
         showToast(`🔄 복습 시나리오 시작 (${st.scTotal}개 대화)`);
@@ -1258,22 +1264,19 @@ function renderStudyScreen() {
     const cycTxt = st.cycleNum > 1 ? ` · 복습 ${st.cycleNum - 1}차` : '';
     document.getElementById('study-title-main').textContent = st.titleMain;
     document.getElementById('study-title-sub').textContent =
-      `${st.round}회독${cycTxt} · 시나리오 ${Math.min(st.scDone + 1, st.scTotal)}/${st.scTotal}`;
+      `${st.round}회독${cycTxt} · 시나리오 ${Math.min(st.scDone + 1, st.scTotal)}/${st.scTotal} · 발화 ${st.turnIdx + 1}/${sc.utts.length}`;
     document.getElementById('study-requeue-lbl').textContent =
       st.scRetry.length > 0 ? `복습대기 ${st.scRetry.length}` : '';
 
-    // Render preceding conversation bubbles (0 .. st.turnIdx - 1)
+    // Render all preceding turns (0 .. st.turnIdx - 1) as stacked conversation bubbles
     const threadEl = document.getElementById('dialogue-thread');
     let bHtml = '';
     for (let i = 0; i < st.turnIdx; i++) {
       const u = sc.utts[i];
-      const mine = isMyTurnInScenario(sc, i, st.roleSwap);
-      const roleLabel = mine
-        ? '나'
-        : (sc.activeSpkCount > 2 ? `상대방 (${u.spkName})` : '상대방');
+      const bInfo = getTurnBubbleInfo(sc, i);
       bHtml += `
-        <div class="chat-bubble ${mine ? 'me' : 'other'}" onclick="onBubbleTap(this, ${i})">
-          <div class="bubble-role">${escapeHtml(roleLabel)}</div>
+        <div class="chat-bubble ${bInfo.isMeStyle ? 'me' : 'other'}" onclick="onBubbleTap(this, ${i})">
+          <div class="bubble-role">${escapeHtml(bInfo.label)}</div>
           <div class="bubble-en">${escapeHtml(u.en)}</div>
           ${u.ko ? `<div class="bubble-ko-sub">${escapeHtml(u.ko)}</div>` : ''}
         </div>`;
@@ -1281,9 +1284,16 @@ function renderStudyScreen() {
     threadEl.innerHTML = bHtml;
     threadEl.scrollTop = threadEl.scrollHeight;
 
+    const curInfo = getTurnBubbleInfo(sc, st.turnIdx);
+    const roleTagEl = document.getElementById('turn-role-tag');
+    roleTagEl.textContent = `${curInfo.label} 차례 (${st.turnIdx + 1}/${sc.utts.length})`;
+    roleTagEl.className = 'turn-role-tag' + (curInfo.isMeStyle ? ' me' : '');
+    roleTagEl.style.display = 'inline-block';
+
     renderPromptAndControls(activeUtt, false);
   } else {
     // SENTENCE MODE
+    document.getElementById('turn-role-tag').style.display = 'none';
     if (!st.uttQueue.length) {
       if (st.uttRetry.length > 0) {
         st.uttQueue = shuffleArray(st.uttRetry);
@@ -1395,10 +1405,17 @@ function gradeCurrent(known) {
     if (!st.scQueue.length) return;
     const sc = st.scQueue[0];
     const utt = sc.utts[st.turnIdx];
-    if (utt) recordSharedMastery(utt, known);
-    if (!known) st.scHadMiss = true;
+    if (utt) {
+      recordSharedMastery(utt, known);
+      if (!known) {
+        st.missedUids[utt.uid] = 1;
+        st.scHadMiss = true;
+      } else {
+        delete st.missedUids[utt.uid];
+      }
+    }
     st.turnIdx += 1;
-    advanceToNextMyTurnIfNeeded();
+    advanceDialogueCursor();
   } else {
     if (!st.uttQueue.length) return;
     const utt = st.uttQueue.shift();
@@ -1428,19 +1445,6 @@ function completeChapterRound() {
   showScreen('screen-chapters');
 }
 
-function toggleRoleSwap() {
-  const st = state.study;
-  st.roleSwap = !st.roleSwap;
-  state.meta.settings.roleSwap = st.roleSwap;
-  st.turnIdx = 0;
-  st.revealed = false;
-  advanceToNextMyTurnIfNeeded();
-  persistStudySession();
-  writeLocalImmediate();
-  renderStudyScreen();
-  showToast(st.roleSwap ? '⇄ 역할 스왑: 선공(첫 발화) 역할로 전환' : '⇄ 역할 스왑: 기본 응답 역할로 전환');
-}
-
 function switchModeInsideStudy() {
   const nextMode = state.study.mode === 'dialogue' ? 'sentence' : 'dialogue';
   state.meta.settings.studyMode = nextMode;
@@ -1452,7 +1456,7 @@ function persistStudySession() {
   const st = state.study;
   if (!st.chapterKey) return;
   if (st.mode === 'dialogue') {
-    const started = st.scDone > 0 || st.turnIdx > 1 || st.cycleNum > 1 || st.scRetry.length > 0;
+    const started = st.scDone > 0 || st.turnIdx > 0 || st.cycleNum > 1 || st.scRetry.length > 0;
     if (!started || (!st.scQueue.length && !st.scRetry.length)) {
       delete state.meta.sessions[st.chapterKey];
     } else {
@@ -1464,6 +1468,8 @@ function persistStudySession() {
         scDone: st.scDone,
         turnIdx: st.turnIdx,
         cycleNum: st.cycleNum,
+        missedUids: st.missedUids,
+        scHadMiss: st.scHadMiss,
         progressText: `${Math.min(st.scDone + 1, st.scTotal)}/${st.scTotal}`,
       };
     }
@@ -1749,7 +1755,7 @@ if ('serviceWorker' in navigator) {
     window.location.reload();
   });
   navigator.serviceWorker.addEventListener('message', ev => {
-    if (ev.data && ev.data.type === 'SW_ACTIVATED_EC_V3' && !swRefreshing) {
+    if (ev.data && ev.data.type === 'SW_ACTIVATED_EC_V4' && !swRefreshing) {
       swRefreshing = true;
       window.location.reload();
     }
